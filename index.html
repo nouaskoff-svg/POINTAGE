@@ -4,30 +4,36 @@
 :root{color-scheme:light dark;--bg:#eef1f6;--card:#fff;--fg:#122036;--muted:#5a6a80;--line:#d3dbe7;--accent:#1d4f91;--on:#fff;--bad:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#0c121c;--card:#162133;--fg:#e7edf6;--muted:#9babc2;--line:#2b3c57;--accent:#7fb0ff;--on:#071427;--bad:#ff8a80}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
-.page{max-width:640px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(90px + env(safe-area-inset-bottom));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.page{max-width:640px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(30px + env(safe-area-inset-bottom));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}.carte{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row>*{flex:1 1 100px;min-width:0}
 label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
 input,select{font:16px system-ui;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px;width:100%;box-sizing:border-box;min-width:0}
 button{font:600 14px system-ui;background:var(--accent);color:var(--on);border:1px solid var(--accent);border-radius:7px;padding:10px 12px;cursor:pointer}
 button.sec{background:transparent;color:var(--accent)}button.del{background:transparent;color:var(--bad);border-color:var(--line)}
-.srv{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;gap:6px;margin-top:6px}.srv button{padding:8px 4px}
+.srv{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px;margin-top:6px}.srv button{padding:8px 4px}
 .note{color:var(--muted);font-size:13px;margin:6px 0 0}.msg{color:var(--bad);min-height:1em;margin:0}
 .gros{font-size:30px;font-weight:800;color:var(--accent)}
 .l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.l span:last-child{text-align:right}
 summary{cursor:pointer;padding:4px 0;color:var(--accent)}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
-nav button{flex:1;min-width:0;background:transparent;border:0;color:var(--muted);padding:9px 2px;font-size:13px}nav button[aria-current]{background:var(--accent);color:var(--on)}
+.top{position:relative;display:flex;gap:10px;align-items:center}.top h1{flex:1;min-width:0}#burger{font-size:20px;padding:6px 12px}
+#nav{position:absolute;top:calc(100% + 6px);left:0;z-index:5;width:min(290px,100%);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0006;padding:6px}
+#nav button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--fg);padding:13px 10px}#nav button[aria-current]{background:var(--accent);color:var(--on)}#nav p{margin:0;padding:8px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.srv2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}.srv2 input,.srv2 select{padding:8px 4px;font-size:14px}.bloc{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 #verrou{min-height:100vh;display:grid;place-content:center;gap:14px;padding:24px;text-align:center}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="verrou" hidden><h1>🔒 Pointage Gardiennage</h1><label>Code à 4 chiffres<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="msg" id="vmsg"></p></div>
-<div id="app"><main class="page"><h1 id="titre"></h1><p class="msg" id="msg" role="status"></p><div id="vue" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)"></div></main>
-<nav id="nav"></nav></div>
+<div id="app"><main class="page"><header class="top"><button type="button" class="sec" id="burger" aria-label="Menu" aria-expanded="false">☰</button><h1 id="titre"></h1><nav id="nav" hidden></nav></header><p class="msg" id="msg" role="status"></p><div id="vue" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)"></div></main></div>
 <script>
 const $=id=>document.getElementById(id),KEY="pg-donnees";
-const neuf=()=>({emp:[],sites:[{id:"s1",nom:"Poste 1"},{id:"s2",nom:"Poste 2"}],pt:{},av:[],cfg:{tj:0,tn:0,hj:12,hn:12}});
-let D=neuf(),lecture=true;try{const t=localStorage.getItem(KEY);if(t)D=JSON.parse(t)}catch(e){lecture=false}
+const neuf=()=>({emp:[],sites:[{id:"s1",nom:"Site 1"},{id:"s2",nom:"Site 2"}],pt:{},av:[],chg:[],cfg:{tj:0,tn:0,wj:0,wn:0}});
+const HOR={j:["06:00","18:00"],n:["18:00","06:00"]},CAT={w:"Walking",s:"Staying"};
+const duree=(d,f)=>{const m=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};return((m(f)-m(d)+1440)%1440||1440)/60};
+const fin=(d,h)=>{const[a,b]=d.split(":").map(Number),t=Math.round(a*60+b+h*60)%1440;return String(t/60|0).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+function normaliser(x){x.chg=x.chg||[];x.cfg.wj=x.cfg.wj||0;x.cfg.wn=x.cfg.wn||0;for(const s of x.sites){s.t=s.t||"s";for(const k of["j","n"])if(!s[k])s[k]=HOR[k].slice()}
+ for(const o of Object.values(x.pt))for(const p of Object.values(o))for(const k of["j","n"]){const q=p[k];if(!q)continue;q.t=q.t||"s";if(!q.d){q.d=HOR[k][0];q.f=fin(q.d,q.h)}}return x}
+let D=normaliser(neuf()),lecture=true;try{const t=localStorage.getItem(KEY);if(t)D=normaliser(JSON.parse(t))}catch(e){lecture=false}
 function el(tag,attr,...enfants){const e=document.createElement(tag);for(const k in attr||{}){if(k.startsWith("on"))e[k]=attr[k];else if(k==="class")e.className=attr[k];else if(attr[k]!=null)e.setAttribute(k,attr[k])}e.append(...enfants.flat().filter(x=>x!=null));return e}
 const carte=(...c)=>el("section",{class:"carte"},...c),ligne=(a,b)=>el("div",{class:"l"},el("span",{},a),el("span",{},b));
 const dire=t=>{$("msg").textContent=t};
@@ -38,78 +44,120 @@ const de=s=>{const[a,m,j]=s.split("-").map(Number);return new Date(a,m-1,j)},fr=
 const plus=(s,n)=>{const d=de(s);d.setDate(d.getDate()+n);return iso(d)};
 const nb=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:2}),ar=n=>Math.round(n).toLocaleString("fr-FR")+" Ar";
 const num=s=>{s=String(s).replace(/\s/g,"").replace(",",".");const n=Number(s);return s!==""&&isFinite(n)&&n>=0?n:null};
-const site=id=>(D.sites.find(s=>s.id===id)||{nom:"?"}).nom;
+const site=id=>(D.sites.find(s=>s.id===id)||{nom:"?"}).nom,leSite=id=>D.sites.find(s=>s.id===id)||D.sites[0];
+const service=(s,k)=>{const x=leSite(s);return{s:x.id,t:x.t,d:x[k][0],f:x[k][1],h:duree(x[k][0],x[k][1])}};
+const nomEmp=id=>(D.emp.find(e=>e.id===id)||{nom:"—"}).nom;
 const actifs=()=>D.emp.filter(e=>e.actif).sort((a,b)=>a.nom.localeCompare(b.nom));
 function periode(date){const d=de(date),debut=new Date(d.getFullYear(),d.getMonth()-(d.getDate()<21?1:0),21),fin=new Date(debut.getFullYear(),debut.getMonth()+1,20);return[iso(debut),iso(fin)]}
-const taux=(e,k)=>e["t"+k]??D.cfg["t"+k];
-function bilan(e,a,b){let j=0,n=0,h=0;const det=[];for(const date of Object.keys(D.pt).sort()){if(date<a||date>b)continue;const p=D.pt[date][e.id];if(!p)continue;
- for(const k of["j","n"])if(p[k]){k==="j"?j++:n++;h+=p[k].h;det.push([date,k,p[k].s,p[k].h])}}
- const av=D.av.filter(v=>v.emp===e.id&&v.date>=a&&v.date<=b),totalAv=av.reduce((s,v)=>s+v.m,0),brut=j*taux(e,"j")+n*taux(e,"n");return{j,n,h,det,av,totalAv,brut,net:brut-totalAv}}
+const taux=(e,c)=>e[c]??D.cfg[c];
+const montant=(e,k,q)=>q.t==="w"?q.h*taux(e,"w"+k):taux(e,"t"+k);
+function bilan(e,a,b){let j=0,n=0,h=0,wh=0,wm=0,sn=0,sm=0;const det=[];for(const date of Object.keys(D.pt).sort()){if(date<a||date>b)continue;const p=D.pt[date][e.id];if(!p)continue;
+ for(const k of["j","n"])if(p[k]){const q=p[k],m=montant(e,k,q);k==="j"?j++:n++;h+=q.h;if(q.t==="w"){wh+=q.h;wm+=m}else{sn++;sm+=m}det.push([date,k,q,m])}}
+ const av=D.av.filter(v=>v.emp===e.id&&v.date>=a&&v.date<=b),totalAv=av.reduce((s,v)=>s+v.m,0),brut=Math.round(wm)+Math.round(sm);return{j,n,h,wh,wm,sn,sm,det,av,totalAv,brut,net:brut-totalAv}}
 let onglet="pointage",jourSel=iso(new Date()),perSel=periode(iso(new Date()))[0];
 const NOM={j:"☀ Jour",n:"🌙 Nuit"};
 function choixSite(val,change,etiquette){const s=el("select",{"aria-label":etiquette},D.sites.map(x=>el("option",{value:x.id},x.nom)));s.value=val;s.onchange=()=>change(s.value);return s}
-const dernierPoste=(id,k)=>{for(const d of Object.keys(D.pt).sort().reverse()){const p=D.pt[d][id];if(p&&p[k]&&D.sites.some(s=>s.id===p[k].s))return p[k].s}return D.sites[0].id};
+function choix(options,val,change,etiquette){const s=el("select",{"aria-label":etiquette},options.map(([v,t])=>el("option",{value:v},t)));s.value=val;if(change)s.onchange=()=>change(s.value);return s}
+const heure=(val,change,etiquette)=>{const i=el("input",{type:"time",value:val,"aria-label":etiquette,title:etiquette});if(change)i.onchange=()=>change(i.value);return i};
+const dernier=(id,k)=>{for(const d of Object.keys(D.pt).sort().reverse()){const p=D.pt[d][id];if(p&&p[k]&&D.sites.some(s=>s.id===p[k].s))return p[k].s}return D.sites[0].id};
 const choisis={};
-function vPointage(){const d=el("input",{type:"date",value:jourSel,"aria-label":"Date"});d.onchange=()=>{if(d.value){jourSel=d.value;rendre()}};
- const out=[carte(el("div",{class:"row"},el("button",{class:"sec",onclick:()=>{jourSel=plus(jourSel,-1);rendre()}},"◀ Veille"),d,el("button",{class:"sec",onclick:()=>{jourSel=plus(jourSel,1);rendre()}},"Suivant ▶")),
+function poser(date,id,k,q){const o=D.pt[date]||(D.pt[date]={}),p=o[id]||(o[id]={});if(q)p[k]=q;else delete p[k];if(!p.j&&!p.n)delete o[id];if(!Object.keys(o).length)delete D.pt[date]}
+const champDate=()=>{const d=el("input",{type:"date",value:jourSel,"aria-label":"Date"});d.onchange=()=>{if(d.value){jourSel=d.value;rendre()}};return d};
+function vPointage(){const out=[carte(el("div",{class:"row"},el("button",{class:"sec",onclick:()=>{jourSel=plus(jourSel,-1);rendre()}},"◀ Veille"),champDate(),el("button",{class:"sec",onclick:()=>{jourSel=plus(jourSel,1);rendre()}},"Suivant ▶")),
   el("p",{class:"note"},de(jourSel).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})),
-  el("button",{class:"sec",style:"margin-top:8px;width:100%",onclick:copier},"Recopier le planning de la veille"))];
- const liste=actifs();if(!liste.length)return[...out,carte("Ajoutez d'abord vos employés dans l'onglet « Employés ».")];
+  el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"sec",onclick:copier},"Recopier la veille"),el("button",{onclick:()=>aller("changement")},"⚠ Changement imprévu")))];
+ const liste=actifs();if(!liste.length)return[...out,carte("Ajoutez d'abord vos employés (menu ☰ → Employés).")];
  const jour=D.pt[jourSel]||{};
- out.push(carte(el("h2",{},"Gardes par poste"),D.sites.map(s=>{const qui=k=>liste.concat(D.emp.filter(e=>!e.actif)).filter(e=>jour[e.id]?.[k]?.s===s.id).map(e=>e.nom).join(", ")||"—";return el("div",{class:"l"},el("span",{},el("b",{},s.nom)),el("span",{},"☀ "+qui("j"),el("br"),"🌙 "+qui("n")))})));
+ out.push(carte(el("h2",{},"Gardes par site"),D.sites.map(s=>{const qui=k=>D.emp.filter(e=>jour[e.id]?.[k]?.s===s.id).map(e=>e.nom+" ("+CAT[jour[e.id][k].t][0]+" "+jour[e.id][k].d+"–"+jour[e.id][k].f+")").join(", ")||"—";return el("div",{class:"l"},el("span",{},el("b",{},s.nom)),el("span",{},"☀ "+qui("j"),el("br"),"🌙 "+qui("n")))})));
  for(const e of D.emp.filter(e=>e.actif||jour[e.id]).sort((a,b)=>a.nom.localeCompare(b.nom))){out.push(carte(el("b",{},e.nom),["j","n"].map(k=>{
-   const p=jour[e.id]?.[k],cle=e.id+k,s=p?p.s:(choisis[cle]||dernierPoste(e.id,k));
-   const h=el("input",{inputmode:"decimal",value:p?nb(p.h):nb(D.cfg["h"+k]),"aria-label":"Heures",title:"Heures"});
-   h.onchange=()=>{const v=num(h.value);if(v==null||v>24){dire("Heures : un nombre de 0 à 24.");rendre(true);return}if(p){p.h=v;save();rendre()}};
-   return el("div",{class:"srv"},el("button",{class:p?"":"sec","aria-pressed":!!p,onclick:()=>{const o=D.pt[jourSel]||(D.pt[jourSel]={}),q=o[e.id]||(o[e.id]={});if(q[k])delete q[k];else{const v=num(h.value);q[k]={s,h:v!=null&&v<=24?v:D.cfg["h"+k]}}if(!q.j&&!q.n)delete o[e.id];if(!Object.keys(o).length)delete D.pt[jourSel];save();rendre()}},NOM[k]),
-    choixSite(s,v=>{choisis[cle]=v;if(p){p.s=v;save();rendre()}},"Poste"),h)})))}
- out.push(el("p",{class:"note"},"Touchez ☀ Jour ou 🌙 Nuit pour pointer (bouton plein = travaillé). La case à droite indique les heures."));return out}
+   const p=jour[e.id]?.[k],cle=jourSel+e.id+k,q=p||choisis[cle]||service(dernier(e.id,k),k);
+   const maj=(c,v)=>{if(!v){rendre();return}const x=c==="s"?service(v,k):{...q,[c]:v};x.h=duree(x.d,x.f);if(p){poser(jourSel,e.id,k,x);save()}else choisis[cle]=x;rendre()};
+   return el("div",{class:"bloc"},el("div",{class:"srv"},el("button",{class:p?"":"sec","aria-pressed":!!p,onclick:()=>{poser(jourSel,e.id,k,p?null:{...q});save();rendre()}},NOM[k]),choixSite(q.s,v=>maj("s",v),"Site")),
+    el("div",{class:"srv2"},choix([["s","Staying"],["w","Walking"]],q.t,v=>maj("t",v),"Catégorie"),heure(q.d,v=>maj("d",v),"Heure de début"),heure(q.f,v=>maj("f",v),"Heure de fin")),
+    el("p",{class:"note"},nb(q.h)+" h"+(p?" · pointé":" · non pointé")))})))}
+ return out}
+let motifSaisi="";
+function vChangement(){const sk=choix([["j",NOM.j],["n",NOM.n]],chg.k,v=>{chg.k=v;chg.abs="";rendre()},"Service"),ss=choixSite(leSite(chg.s).id,v=>{chg.s=v;chg.abs="";rendre()},"Site");chg.s=ss.value;
+ const jour=D.pt[jourSel]||{},la=D.emp.filter(e=>jour[e.id]?.[chg.k]?.s===chg.s);if(!la.some(e=>e.id===chg.abs))chg.abs=la[0]?.id||"";
+ const base=chg.abs?jour[chg.abs][chg.k]:service(chg.s,chg.k);
+ const abs=choix([...la.map(e=>[e.id,e.nom]),["","Personne (renfort)"]],chg.abs,v=>{chg.abs=v;rendre()},"Garde remplacé");
+ const libres=actifs().filter(e=>!jour[e.id]?.[chg.k]);
+ const rem=choix([["","Aucun remplaçant"],...libres.map(e=>[e.id,e.nom])],"",null,"Remplaçant");
+ const cat=choix([["s","Staying"],["w","Walking"]],base.t,null,"Catégorie"),d=heure(base.d,null,"Début du remplacement"),f=heure(base.f,null,"Fin");
+ const sort=choix([["non","N'a pas travaillé"],["partiel","A travaillé jusqu'à la relève"]],"non",null,"Le garde remplacé");
+ const motif=el("input",{maxlength:120,placeholder:"Maladie, retard, urgence…",value:motifSaisi});motif.oninput=()=>motifSaisi=motif.value;
+ const lab=(t,x)=>el("label",{style:"margin-top:8px"},t,x);
+ const form=carte(el("h2",{},"Nouveau changement"),lab("Date",champDate()),lab("Service",sk),lab("Site",ss),lab("Garde remplacé",abs),chg.abs?lab("Le garde remplacé",sort):null,lab("Remplaçant (libres sur ce service)",rem),lab("Catégorie du remplaçant",cat),
+  el("div",{class:"row",style:"margin-top:8px"},el("label",{},"Début / relève",d),el("label",{},"Fin",f)),lab("Motif",motif),
+  el("button",{style:"margin-top:10px;width:100%",onclick:()=>{const a=chg.abs,r=rem.value;if(!a&&!r){dire("Choisissez un remplaçant.");return}if(!d.value||!f.value){dire("Saisissez les heures.");return}if(!motif.value.trim()){dire("Indiquez le motif.");return}
+   const avant={},apres={};if(a){const q=D.pt[jourSel][a][chg.k];avant[a]={...q};let x=null;if(sort.value==="partiel"){const h=duree(q.d,d.value);if(d.value===q.d||h>=q.h){dire("L'heure de relève doit être pendant le service du garde remplacé.");return}x={...q,f:d.value,h}}apres[a]=x}
+   if(r){avant[r]=null;apres[r]={s:chg.s,t:cat.value,d:d.value,f:f.value,h:duree(d.value,f.value)}}
+   for(const id in apres)poser(jourSel,id,chg.k,apres[id]);D.chg.push({id:uid(),date:jourSel,k:chg.k,s:chg.s,abs:a,rem:r,d:d.value,f:f.value,motif:motif.value.trim(),avant,apres});if(save()){motifSaisi="";chg.abs="";rendre();dire("Changement enregistré et pointage mis à jour.")}}},"Enregistrer le changement"));
+ const hist=carte(el("h2",{},"Historique des changements"),D.chg.length?[...D.chg].sort((a,b)=>b.date.localeCompare(a.date)).map(c=>el("div",{class:"bloc"},el("b",{},fr(c.date)+" "+NOM[c.k]+" · "+site(c.s)),el("div",{},(c.abs?nomEmp(c.abs):"Renfort")+" → "+(c.rem?nomEmp(c.rem):"aucun remplaçant")+" ("+c.d+"–"+c.f+")"),el("p",{class:"note"},c.motif),
+   el("button",{class:"del",onclick:ev=>{const t=ev.target;if(!t.dataset.ok){t.dataset.ok=1;t.textContent="Confirmer l'annulation ?";return}
+    const meme=(x,y)=>JSON.stringify(x||null)===JSON.stringify(y||null);if(Object.keys(c.apres).some(id=>!meme(D.pt[c.date]?.[id]?.[c.k],c.apres[id]))){dire("Le pointage a été modifié depuis : corrigez-le dans « Pointage ».");return}
+    for(const id in c.avant)poser(c.date,id,c.k,c.avant[id]);D.chg=D.chg.filter(x=>x!==c);save();rendre();dire("Changement annulé.")}},"Annuler ce changement"))):el("p",{class:"note"},"Aucun changement enregistré."));
+ return[form,hist]}
+const chg={k:"j",s:"",abs:""};
 function copier(){const v=D.pt[plus(jourSel,-1)];if(!v){dire("Aucun pointage la veille.");return}const o=D.pt[jourSel]||{};let n=0;
  for(const id in v){const e=D.emp.find(x=>x.id===id);if(!e||!e.actif)continue;for(const k in v[id]){o[id]=o[id]||{};if(!o[id][k]){o[id][k]={...v[id][k]};n++}}}
  if(n)D.pt[jourSel]=o;save();rendre();dire(n?n+" service(s) recopié(s). Vérifiez les changements.":"Rien à ajouter.")}
-function texteBilan(e,a,b,r){return["Pointage - "+e.nom,"Période : "+fr(a)+" au "+fr(b),"Jours : "+r.j+" | Nuits : "+r.n+" | Heures : "+nb(r.h),...r.det.map(x=>fr(x[0])+" "+(x[1]==="j"?"Jour":"Nuit")+" - "+site(x[2])+" ("+nb(x[3])+" h)"),"Salaire : "+ar(r.brut),"Avances : "+ar(r.totalAv),"Net à payer : "+ar(r.net)].join("\n")}
-async function partager(text){try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);dire("Texte copié.")}}catch(e){if(e.name!=="AbortError")dire("Partage impossible.")}}
+const detailLigne=x=>fr(x[0])+" "+(x[1]==="j"?"Jour":"Nuit")+" - "+site(x[2].s)+" - "+CAT[x[2].t]+" "+x[2].d+"-"+x[2].f+" ("+nb(x[2].h)+" h) : "+ar(x[3]);
+function texteBilan(e,a,b,r){return["Pointage - "+e.nom,"Période : "+fr(a)+" au "+fr(b),...r.det.map(detailLigne),"Walking : "+nb(r.wh)+" h = "+ar(r.wm),"Staying : "+r.sn+" shift(s) = "+ar(r.sm),"Total : "+ar(r.brut),"Avances : "+ar(r.totalAv),"Net à payer : "+ar(r.net)].join("\n")}
+function parSite(a,b){const t={};for(const date in D.pt){if(date<a||date>b)continue;for(const id in D.pt[date]){const e=D.emp.find(x=>x.id===id);if(!e)continue;for(const k of["j","n"]){const q=D.pt[date][id][k];if(!q)continue;const x=t[q.s]||(t[q.s]={wh:0,wm:0,sn:0,sm:0});if(q.t==="w"){x.wh+=q.h;x.wm+=montant(e,k,q)}else{x.sn++;x.sm+=montant(e,k,q)}}}}return t}
 function telecharger(nom,contenu,type){const a=el("a",{download:nom});a.href=URL.createObjectURL(new Blob([contenu],{type}));document.body.append(a);a.click();a.remove()}
 const ouverts=new Set();
 function vPaie(){const[a,b]=periode(perSel),gens=D.emp.map(e=>[e,bilan(e,a,b)]).filter(([e,r])=>e.actif||r.det.length||r.av.length).sort((x,y)=>x[0].nom.localeCompare(y[0].nom));
  const total=gens.reduce((s,[,r])=>s+r.net,0);
  const out=[carte(el("div",{class:"row"},el("button",{class:"sec",onclick:()=>{perSel=periode(plus(a,-1))[0];rendre()}},"◀"),el("b",{style:"flex:3;text-align:center;align-self:center"},fr(a)+" au "+fr(b)),el("button",{class:"sec",onclick:()=>{perSel=plus(b,1);rendre()}},"▶")),
-  el("p",{class:"note"},"Total net à payer"),el("div",{class:"gros"},ar(total)),
-  D.cfg.tj||D.cfg.tn?null:el("p",{class:"note"},"Saisissez les tarifs jour et nuit dans « Réglages »."),
-  el("button",{class:"sec",onclick:()=>{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';telecharger("paie-"+a+".csv","﻿"+["Employé;Jours;Nuits;Heures;Salaire;Avances;Net",...gens.map(([e,r])=>[q(e.nom),r.j,r.n,nb(r.h).replace(/\s/g,""),Math.round(r.brut),Math.round(r.totalAv),Math.round(r.net)].join(";"))].join("\r\n"),"text/csv")}},"Exporter (CSV)"))];
+  el("p",{class:"note"},"Total net à payer aux employés"),el("div",{class:"gros"},ar(total)),
+  D.cfg.tj||D.cfg.tn||D.cfg.wj||D.cfg.wn?null:el("p",{class:"note"},"Saisissez les tarifs dans « Réglages »."),
+  el("button",{class:"sec",onclick:()=>{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';telecharger("paie-"+a+".csv","﻿"+["Employé;Heures walking;Montant walking;Shifts staying;Montant staying;Total;Avances;Net",...gens.map(([e,r])=>[q(e.nom),nb(r.wh).replace(/\s/g,""),Math.round(r.wm),r.sn,Math.round(r.sm),Math.round(r.brut),Math.round(r.totalAv),Math.round(r.net)].join(";"))].join("\r\n"),"text/csv")}},"Exporter (CSV)"))];
+ const sites=parSite(a,b);out.push(carte(el("h2",{},"Facturation par site"),Object.keys(sites).length?Object.entries(sites).map(([id,x])=>el("div",{class:"bloc"},el("b",{},site(id)),ligne("Walking : "+nb(x.wh)+" h",ar(x.wm)),ligne("Staying : "+x.sn+" shift(s)",ar(x.sm)),ligne(el("b",{},"Total du site"),el("b",{},ar(Math.round(x.wm)+Math.round(x.sm)))),
+  el("button",{class:"sec",style:"margin-top:8px",onclick:()=>partager(["Facturation - "+site(id),"Période : "+fr(a)+" au "+fr(b),"Walking : "+nb(x.wh)+" h = "+ar(x.wm),"Staying : "+x.sn+" shift(s) = "+ar(x.sm),"Total : "+ar(Math.round(x.wm)+Math.round(x.sm))].join("\n"))},"Partager"))):el("p",{class:"note"},"Aucune garde sur cette période.")),el("h2",{},"Paie par employé"));
  for(const[e,r]of gens){const m=el("input",{inputmode:"numeric","aria-label":"Montant de l'avance",placeholder:"Montant (Ar)"}),d=el("input",{type:"date",value:(t=>t>=a&&t<=b?t:b)(iso(new Date())),min:a,max:b,"aria-label":"Date de l'avance"});
-  const det=el("details",{},el("summary",{},"Détail et avances"),r.det.map(x=>ligne(fr(x[0])+" "+NOM[x[1]],site(x[2])+" · "+nb(x[3])+" h")),
+  const det=el("details",{},el("summary",{},"Détail et avances"),r.det.map(x=>ligne(fr(x[0])+" "+NOM[x[1]]+" · "+site(x[2].s),CAT[x[2].t]+" "+nb(x[2].h)+" h · "+ar(x[3]))),
    r.av.map(v=>el("div",{class:"l"},el("span",{},"Avance du "+fr(v.date)+" : "+ar(v.m)),el("button",{class:"del",onclick:ev=>{const t=ev.target;if(!t.dataset.ok){t.dataset.ok=1;t.textContent="Confirmer ?";return}D.av=D.av.filter(x=>x!==v);save();rendre()}},"✕"))),
    el("div",{class:"row",style:"margin-top:8px"},d,m,el("button",{onclick:()=>{const v=num(m.value);if(!v||!d.value){dire("Saisissez la date et le montant de l'avance.");return}D.av.push({id:uid(),emp:e.id,date:d.value,m:v});save();rendre();dire("Avance de "+ar(v)+" ajoutée pour "+e.nom+".")}},"Ajouter l'avance")),
    el("button",{class:"sec",style:"margin-top:8px",onclick:()=>partager(texteBilan(e,a,b,r))},"Partager la fiche"));
   det.open=ouverts.has(e.id);det.ontoggle=()=>det.open?ouverts.add(e.id):ouverts.delete(e.id);
-  out.push(carte(el("h2",{},e.nom),ligne("Jours / Nuits",r.j+" / "+r.n),ligne("Heures",nb(r.h)+" h"),ligne("Salaire",ar(r.brut)),ligne("Avances",ar(r.totalAv)),ligne(el("b",{},"Net à payer"),el("b",{},ar(r.net))),det))}
+  out.push(carte(el("h2",{},e.nom),ligne("Jours / Nuits",r.j+" / "+r.n),ligne("Walking : "+nb(r.wh)+" h",ar(r.wm)),ligne("Staying : "+r.sn+" shift(s)",ar(r.sm)),ligne("Total",ar(r.brut)),ligne("Avances",ar(r.totalAv)),ligne(el("b",{},"Net à payer"),el("b",{},ar(r.net))),det))}
  return out}
 function champTaux(obj,k,etiq,vide){const i=el("input",{inputmode:"numeric",value:obj[k]??"",placeholder:vide||"0"});i.onchange=()=>{if(i.value.trim()===""&&vide){delete obj[k]}else{const v=num(i.value);if(v==null){dire("Saisissez un nombre.");return}obj[k]=v}if(save())dire("Enregistré.")};return el("label",{},etiq,i)}
 function vEmployes(){const n=el("input",{maxlength:40,placeholder:"Nom et prénom","aria-label":"Nom du nouvel employé"});
  const out=[carte(el("h2",{},"Ajouter un employé"),el("div",{class:"row"},n,el("button",{onclick:()=>{const v=n.value.trim();if(!v){dire("Saisissez un nom.");return}D.emp.push({id:uid(),nom:v,actif:true});save();rendre();dire(v+" ajouté.")}},"Ajouter")))];
  for(const e of[...D.emp].sort((a,b)=>b.actif-a.actif||a.nom.localeCompare(b.nom))){const i=el("input",{maxlength:40,value:e.nom});i.onchange=()=>{if(i.value.trim()){e.nom=i.value.trim();save()}rendre()};
-  out.push(carte(el("label",{},e.actif?"Nom":"Nom (retiré de l'équipe)",i),el("details",{},el("summary",{},"Tarif particulier et retrait"),el("div",{class:"row"},champTaux(e,"tj","Par jour (Ar)","tarif général"),champTaux(e,"tn","Par nuit (Ar)","tarif général")),
+  out.push(carte(el("label",{},e.actif?"Nom":"Nom (retiré de l'équipe)",i),el("details",{},el("summary",{},"Tarif particulier et retrait"),el("div",{class:"row"},champTaux(e,"wj","Walking : heure jour","tarif général"),champTaux(e,"wn","Walking : heure nuit","tarif général"),champTaux(e,"tj","Staying : shift jour","tarif général"),champTaux(e,"tn","Staying : shift nuit","tarif général")),
    el("button",{class:e.actif?"del":"sec",style:"margin-top:8px",onclick:()=>{e.actif=!e.actif;save();rendre()}},e.actif?"Retirer de l'équipe":"Remettre dans l'équipe"))))}
  return out}
-function vReglages(){const n=el("input",{maxlength:40,placeholder:"Nom du poste ou du site","aria-label":"Nom du nouveau poste"});
- const postes=carte(el("h2",{},"Postes de garde"),D.sites.map(s=>{const i=el("input",{maxlength:40,value:s.nom,"aria-label":"Nom du poste"});i.onchange=()=>{if(i.value.trim()){s.nom=i.value.trim();save();dire("Poste renommé.")}else rendre()};
-   return el("div",{class:"row",style:"margin-bottom:8px;flex-wrap:nowrap"},i,el("button",{class:"del",style:"flex:0 0 auto","aria-label":"Supprimer "+s.nom,onclick:()=>{if(D.sites.length<2){dire("Il faut garder au moins un poste.");return}if(Object.values(D.pt).some(o=>Object.values(o).some(p=>p.j?.s===s.id||p.n?.s===s.id))){dire("Ce poste a des pointages : renommez-le plutôt.");return}D.sites=D.sites.filter(x=>x!==s);for(const k in choisis)delete choisis[k];save();rendre()}},"✕"))}),
-  el("div",{class:"row"},n,el("button",{onclick:()=>{if(!n.value.trim()){dire("Saisissez le nom du poste.");return}D.sites.push({id:uid(),nom:n.value.trim()});save();rendre()}},"Ajouter")));
- const tarifs=carte(el("h2",{},"Tarifs et horaires"),el("div",{class:"row"},champTaux(D.cfg,"tj","Salaire par jour (Ar)"),champTaux(D.cfg,"tn","Salaire par nuit (Ar)")),el("div",{class:"row",style:"margin-top:8px"},champTaux(D.cfg,"hj","Heures d'un jour"),champTaux(D.cfg,"hn","Heures d'une nuit")));
+function vSites(){const n=el("input",{maxlength:40,placeholder:"Nom du site","aria-label":"Nom du nouveau site"});
+ const out=[carte(el("h2",{},"Ajouter un site"),el("div",{class:"row"},n,el("button",{onclick:()=>{if(!n.value.trim()){dire("Saisissez le nom du site.");return}D.sites.push(normaliser({chg:[],cfg:{},pt:{},sites:[{id:uid(),nom:n.value.trim()}]}).sites[0]);save();rendre();dire("Site ajouté. Réglez sa catégorie et ses heures.")}},"Ajouter")))];
+ for(const s of D.sites){const i=el("input",{maxlength:40,value:s.nom});i.onchange=()=>{if(i.value.trim()){s.nom=i.value.trim();save();dire("Site renommé.")}else rendre()};
+  const h=(k,x,t)=>el("label",{},t,heure(s[k][x],v=>{if(v){s[k][x]=v;save();dire("Horaire enregistré.")}else rendre()},t));
+  out.push(carte(el("label",{},"Nom du site",i),el("label",{style:"margin-top:8px"},"Catégorie habituelle",choix([["s","Staying (au shift)"],["w","Walking (à l'heure)"]],s.t,v=>{s.t=v;save();dire("Catégorie enregistrée.")},"Catégorie")),
+   el("div",{class:"row",style:"margin-top:8px"},h("j",0,"☀ Début jour"),h("j",1,"☀ Fin jour")),el("div",{class:"row",style:"margin-top:8px"},h("n",0,"🌙 Début nuit"),h("n",1,"🌙 Fin nuit")),
+   el("button",{class:"del",style:"margin-top:10px",onclick:()=>{if(D.sites.length<2){dire("Il faut garder au moins un site.");return}if(Object.values(D.pt).some(o=>Object.values(o).some(p=>p.j?.s===s.id||p.n?.s===s.id))||D.chg.some(c=>c.s===s.id)){dire("Ce site a des pointages : renommez-le plutôt.");return}D.sites=D.sites.filter(x=>x!==s);for(const k in choisis)delete choisis[k];save();rendre()}},"Supprimer ce site")))}
+ out.push(el("p",{class:"note"},"Les nouveaux horaires s'appliquent aux prochains pointages."));return out}
+function vReglages(){const sites=carte(el("h2",{},"Sites et heures de garde"),el("button",{onclick:()=>aller("sites")},"📍 Régler les sites et horaires"));
+ const tarifs=carte(el("h2",{},"🚶 Walking guard (par heure)"),el("div",{class:"row"},champTaux(D.cfg,"wj","Heure de jour (Ar)"),champTaux(D.cfg,"wn","Heure de nuit (Ar)")),
+  el("h2",{style:"margin-top:14px"},"💺 Staying guard (par shift)"),el("div",{class:"row"},champTaux(D.cfg,"tj","Shift de jour (Ar)"),champTaux(D.cfg,"tn","Shift de nuit (Ar)")));
  const c=el("input",{type:"password",inputmode:"numeric",maxlength:4,autocomplete:"off"});
  const verrou=carte(el("h2",{},"Verrouillage"),el("div",{class:"row"},el("label",{},"Nouveau code (4 chiffres)",c),el("button",{onclick:async()=>{if(!/^\d{4}$/.test(c.value)){dire("Le code doit contenir 4 chiffres.");return}try{const sel=uid();localStorage.setItem("pg-code",JSON.stringify({sel,h:await empreinte(sel,c.value)}));c.value="";dire("Code activé. Notez-le : il n'y a pas de récupération.")}catch(e){dire("Impossible d'enregistrer le code.")}}},"Activer"),el("button",{class:"del",onclick:()=>{try{localStorage.removeItem("pg-code");dire("Code désactivé.")}catch(e){}}},"Désactiver")));
  const f=el("input",{type:"file",accept:".json,application/json",hidden:""});let attente=null;const ok=el("button",{class:"del",hidden:""},"Confirmer : remplacer toutes les données");
- f.onchange=async()=>{try{const x=JSON.parse(await f.files[0].text());if(!Array.isArray(x.emp)||!Array.isArray(x.sites)||!x.sites.length||!x.pt||!Array.isArray(x.av)||!x.cfg)throw 0;attente=x;ok.hidden=false;dire("Sauvegarde lue : "+x.emp.length+" employé(s).")}catch(e){dire("Ce fichier n'est pas une sauvegarde valide.")}f.value=""};
+ f.onchange=async()=>{try{const x=JSON.parse(await f.files[0].text());if(!Array.isArray(x.emp)||!Array.isArray(x.sites)||!x.sites.length||!x.pt||!Array.isArray(x.av)||!x.cfg)throw 0;attente=normaliser(x);ok.hidden=false;dire("Sauvegarde lue : "+x.emp.length+" employé(s).")}catch(e){dire("Ce fichier n'est pas une sauvegarde valide.")}f.value=""};
  ok.onclick=()=>{D=attente;lecture=true;if(save()){rendre();dire("Sauvegarde restaurée.")}};
  const sauve=carte(el("h2",{},"Sauvegarde"),el("div",{class:"row"},el("button",{onclick:()=>telecharger("pointage-sauvegarde-"+iso(new Date())+".json",JSON.stringify(D),"application/json")},"Sauvegarder"),el("button",{class:"sec",onclick:()=>f.click()},"Restaurer")),f,ok);
- return[tarifs,postes,verrou,sauve,el("p",{class:"note"},"Pointage Gardiennage · Version 1.0 · Éditeur : Koffi Andreiev")]}
-const ONGLETS={pointage:["📋 Pointage",vPointage],paie:["💰 Paie",vPaie],employes:["👥 Employés",vEmployes],reglages:["⚙ Réglages",vReglages]};
+ return[sites,tarifs,verrou,sauve]}
+const ONGLETS={pointage:["📋 Pointage",vPointage],changement:["⚠ Changement imprévu",vChangement],paie:["💰 Facturation et paie",vPaie],employes:["👥 Employés",vEmployes],sites:["📍 Sites et horaires",vSites],reglages:["⚙ Réglages",vReglages]};
+function menu(v){$("nav").hidden=!v;$("burger").setAttribute("aria-expanded",v)}
+function aller(k){onglet=k;menu(false);rendre();scrollTo(0,0)}
+$("burger").onclick=()=>menu($("nav").hidden);
+document.addEventListener("click",e=>{if(!$("nav").contains(e.target)&&e.target!==$("burger"))menu(false)},true);
 function rendre(garder){if(!garder)dire(lecture?"":"Données illisibles : restaurez une sauvegarde.");$("titre").textContent=ONGLETS[onglet][0];$("vue").replaceChildren(...ONGLETS[onglet][1]().filter(Boolean));
- $("nav").replaceChildren(...Object.keys(ONGLETS).map(k=>el("button",{"aria-current":k===onglet?"page":null,onclick:()=>{onglet=k;rendre();scrollTo(0,0)}},ONGLETS[k][0])))}
+ $("nav").replaceChildren(...Object.keys(ONGLETS).map(k=>el("button",{"aria-current":k===onglet?"page":null,onclick:()=>aller(k)},ONGLETS[k][0])),el("p",{},"Version 2.0 · Éditeur : Koffi Andreiev"))}
 const code=()=>{try{return JSON.parse(localStorage.getItem("pg-code"))}catch(e){return null}};
 async function empreinte(sel,p){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(sel+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function bloquer(v){$("verrou").hidden=!v;$("app").hidden=v;if(v){$("pin").value="";$("vmsg").textContent=""}}
+function bloquer(v){if(v)menu(false);$("verrou").hidden=!v;$("app").hidden=v;if(v){$("pin").value="";$("vmsg").textContent=""}}
 let essais=0;$("pin").oninput=async()=>{const p=$("pin").value,c=code();if(p.length<4||!c)return;if(await empreinte(c.sel,p)===c.h){essais=0;bloquer(false);return}$("pin").value="";$("vmsg").textContent="Code incorrect.";if(++essais%5===0){$("pin").disabled=true;$("vmsg").textContent="Patientez 30 secondes.";setTimeout(()=>{$("pin").disabled=false;$("vmsg").textContent=""},30000)}};
 let parti=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)parti=Date.now();else if(code()&&parti&&Date.now()-parti>60000)bloquer(true)});
 rendre();if(code())bloquer(true);
